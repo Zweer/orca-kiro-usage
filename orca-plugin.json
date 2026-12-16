@@ -1,0 +1,64 @@
+{
+  "manifestVersion": 2,
+  "id": "orca-kiro-usage",
+  "name": "Kiro Usage",
+  "version": "0.1.0",
+  "description": "Shows the share of your monthly Kiro credits already used in the status bar.",
+  "engines": {
+    "orca": ">=1.4.300"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "commands": [
+      {
+        "id": "kiroUsage.refresh",
+        "title": "Kiro Usage: Refresh"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "usage",
+        "text": "👻 …",
+        "tooltip": "Kiro credits: loading\u2026",
+        "alignment": "left",
+        "command": "kiroUsage.refresh"
+      }
+    ],
+    "settings": [
+      {
+        "key": "pollMinutes",
+        "title": "Refresh interval (minutes)",
+        "description": "How often to ask kiro-cli for your credit usage.",
+        "type": "integer",
+        "default": 15,
+        "minimum": 5,
+        "maximum": 120
+      },
+      {
+        "key": "kiroPath",
+        "title": "kiro-cli command",
+        "description": "Auto (empty) finds kiro-cli on PATH or in ~/.local/bin. Set a path or command to force it; on Windows it is run in WSL when a distro is set.",
+        "type": "string",
+        "default": "",
+        "maxLength": 512,
+        "placeholder": "auto"
+      },
+      {
+        "key": "wslDistro",
+        "title": "WSL distro (Windows)",
+        "description": "Windows only. Empty tries kiro-cli on Windows, then in the default WSL distro. Set a name (e.g. Ubuntu) to always run it in that distro.",
+        "type": "string",
+        "default": "",
+        "maxLength": 128,
+        "placeholder": "Ubuntu"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "settings:own"
+    }
+  ]
+}

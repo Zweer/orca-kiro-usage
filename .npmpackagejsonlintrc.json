@@ -1,0 +1,16 @@
+{
+  "extends": "npm-package-json-lint-config-default",
+  "rules": {
+    "require-author": "error",
+    "require-bugs": "error",
+    "require-description": "error",
+    "require-engines": "error",
+    "require-homepage": "error",
+    "require-keywords": "error",
+    "require-license": "error",
+    "require-repository": "error",
+    "no-duplicate-properties": "error",
+    "valid-values-license": ["error", ["MIT"]],
+    "valid-values-private": ["error", [false]]
+  }
+}
