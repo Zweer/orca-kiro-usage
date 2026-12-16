@@ -19,7 +19,7 @@ updates:
       - dependencies
       - automated
     groups:
-      development-dependencies:
+      dev-dependencies:
         dependency-type: development
       production-dependencies:
         dependency-type: production

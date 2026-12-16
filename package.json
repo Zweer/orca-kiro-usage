@@ -1,31 +1,64 @@
 {
   "name": "orca-kiro-usage",
   "version": "0.1.0",
-  "private": true,
   "description": "Orca plugin that shows your monthly Kiro credit usage in the status bar",
-  "license": "MIT",
-  "author": {
-    "name": "Zweer"
+  "keywords": [
+    "orca",
+    "orca-plugin",
+    "kiro",
+    "credits",
+    "usage",
+    "status-bar"
+  ],
+  "homepage": "https://github.com/Zweer/orca-kiro-usage#readme",
+  "bugs": {
+    "url": "https://github.com/Zweer/orca-kiro-usage/issues"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zweer/orca-kiro-usage.git"
+  },
+  "license": "MIT",
+  "author": "Zweer <n.olivieriachille@gmail.com>",
   "type": "module",
+  "files": [
+    "orca-plugin.json",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "lint": "biome check",
-    "lint:fix": "biome check --write",
-    "typecheck": "tsc --noEmit",
+    "lint": "concurrently npm:lint:* --prefixColors auto",
+    "lint:engines": "installed-check --engine-check --ignore-dev",
+    "lint:format": "biome check --write",
+    "lint:lockfile": "lockfile-lint",
+    "lint:package": "npmPkgJsonLint .",
+    "lint:sort_package": "sort-package-json \"package.json\"",
+    "lint:typecheck": "tsc --noEmit",
+    "prepare": "test -n \"$CI\" || lefthook install",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "validate": "orca plugin validate .",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "typecheck": "tsc --noEmit",
+    "validate": "orca plugin validate ."
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@tsconfig/node24": "^24.0.6",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@tsconfig/node22": "^22.0.8",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
+    "concurrently": "^10.1.0",
+    "installed-check": "^11.0.0",
+    "lefthook": "^2.3.3",
+    "lockfile-lint": "^5.1.1",
+    "npm-package-json-lint": "^11.6.0",
+    "npm-package-json-lint-config-default": "^10.0.0",
+    "sort-package-json": "^4.1.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">= 22"
   }
 }

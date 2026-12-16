@@ -24,7 +24,8 @@ worker on your machine (to run `kiro-cli`) and its own settings.
 
 ```sh
 npm ci
-npm run check      # biome, tsc, vitest
+npm run lint
+npm test
 orca plugin validate .
 ```
 
