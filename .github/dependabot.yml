@@ -1,0 +1,42 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+    versioning-strategy: increase
+    open-pull-requests-limit: 10
+    reviewers:
+      - Zweer
+    commit-message:
+      prefix: "fix"
+      prefix-development: "chore"
+      include: scope
+    labels:
+      - dependencies
+      - automated
+    groups:
+      development-dependencies:
+        dependency-type: development
+      production-dependencies:
+        dependency-type: production
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+    commit-message:
+      prefix: "ci"
+      include: scope
+    labels:
+      - github-actions
+      - automated
+    groups:
+      github-actions:
+        patterns:
+          - "*"

@@ -1,0 +1,31 @@
+{
+  "name": "orca-kiro-usage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Orca plugin that shows your monthly Kiro credit usage in the status bar",
+  "license": "MIT",
+  "author": {
+    "name": "Zweer"
+  },
+  "type": "module",
+  "scripts": {
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "validate": "orca plugin validate .",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@tsconfig/node24": "^24.0.6",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
