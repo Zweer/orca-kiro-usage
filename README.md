@@ -15,6 +15,14 @@ Every 15 minutes (setting, 5-120) the worker starts `kiro-cli acp --agent-engine
 `initialize` handshake, calls `_kiro/account/getUsage`, and closes the process. It reuses your
 `kiro-cli` login (IAM Identity Center or Builder ID); nothing is stored and no token is read.
 
+## Windows and WSL
+
+Plugin workers run on the desktop machine. On Windows the plugin first tries `kiro-cli` on the
+Windows PATH, then falls back to WSL: `wsl.exe -e bash -lc 'exec kiro-cli acp --agent-engine v3'`
+(a login shell, so WSL's PATH applies). Settings: **kiro-cli command** (default auto) and
+**WSL distro** (set it to always use that distro, e.g. `Ubuntu`). If kiro-cli is in neither place,
+the tooltip says so.
+
 ## Install
 
 Orca > Settings > Plugins, add this repository, and approve the access it asks for: a Node

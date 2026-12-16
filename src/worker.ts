@@ -26,12 +26,13 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   const update = (fields: Update) => orca.host.call('statusBar.update', { id: ITEM, ...fields });
 
-  async function settings(): Promise<{ minutes: number; kiroPath: string }> {
+  async function settings(): Promise<{ minutes: number; kiroPath: string; wslDistro: string }> {
     const { settings: values } = await orca.host.call('settings.get', {});
     const minutes = Number(values.pollMinutes);
     return {
       minutes: Number.isFinite(minutes) && minutes >= 5 ? minutes : DEFAULT_MINUTES,
       kiroPath: typeof values.kiroPath === 'string' ? values.kiroPath : '',
+      wslDistro: typeof values.wslDistro === 'string' ? values.wslDistro : '',
     };
   }
 
@@ -42,7 +43,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       const config = await settings();
       minutes = config.minutes;
-      const usage = await fetchUsage(config.kiroPath);
+      const usage = await fetchUsage({ kiroPath: config.kiroPath, wslDistro: config.wslDistro });
       await update({
         text: statusText(usage),
         tone: toneFor(usage.percent),
@@ -55,7 +56,7 @@ export default function activate(orca: OrcaWorkerApi): void {
         await update({
           text: 'Kiro n/a',
           tone: 'neutral',
-          tooltip: 'kiro-cli not found. Install it or set its path in the plugin settings.',
+          tooltip: detail,
         });
       } else if (kind === 'login') {
         await update({

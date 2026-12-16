@@ -17,19 +17,57 @@ export class KiroError extends Error {
 
 export type Spawn = (command: string, args: string[]) => ChildProcess;
 
+export interface Options {
+  /** Kiro CLI command or path; empty means auto-detect. */
+  kiroPath?: string;
+  /** WSL distro to use on Windows; empty means the default one. Setting it forces WSL. */
+  wslDistro?: string;
+  platform?: NodeJS.Platform;
+  spawn?: Spawn;
+  timeoutMs?: number;
+}
+
+interface Launcher {
+  command: string;
+  args: string[];
+  viaWsl: boolean;
+}
+
 const ACP_ARGS = ['acp', '--agent-engine', 'v3'];
 const LOGIN_HINT =
   /log(ged)?[ -]?in|sign(ed)?[ -]?in|auth|token|credential|unauthori[sz]ed|expired/i;
 
-export function candidates(kiroPath: string): string[] {
-  if (kiroPath.trim()) return [kiroPath.trim()];
-  return ['kiro-cli', join(homedir(), '.local', 'bin', 'kiro-cli')];
+const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)}'`;
+
+const native = (command: string): Launcher => ({ command, args: ACP_ARGS, viaWsl: false });
+
+/** `wsl.exe -e bash -lc 'exec kiro-cli acp ...'`: a login shell, so WSL's own PATH applies. */
+export function wslLauncher(kiroCommand: string, distro: string): Launcher {
+  const script = `exec ${shellQuote(kiroCommand)} ${ACP_ARGS.join(' ')}`;
+  const target = distro.trim() ? ['-d', distro.trim()] : [];
+  return { command: 'wsl.exe', args: [...target, '-e', 'bash', '-lc', script], viaWsl: true };
+}
+
+/** Where to look for kiro-cli, in order. */
+export function launchers(options: Options = {}): Launcher[] {
+  const platform = options.platform ?? process.platform;
+  const kiroPath = options.kiroPath?.trim() ?? '';
+  const distro = options.wslDistro?.trim() ?? '';
+
+  if (platform !== 'win32') {
+    return kiroPath
+      ? [native(kiroPath)]
+      : [native('kiro-cli'), native(join(homedir(), '.local', 'bin', 'kiro-cli'))];
+  }
+  // A distro setting means the person wants WSL. Otherwise try Windows first, then WSL.
+  if (distro) return [wslLauncher(kiroPath || 'kiro-cli', distro)];
+  return [native(kiroPath || 'kiro-cli'), wslLauncher(kiroPath || 'kiro-cli', '')];
 }
 
 /** Runs one ACP exchange with `command`: initialize, getUsage, then the process is closed. */
-function query(command: string, spawnFn: Spawn, timeoutMs: number): Promise<Usage> {
+function query(launcher: Launcher, spawnFn: Spawn, timeoutMs: number): Promise<Usage> {
   return new Promise<Usage>((resolve, reject) => {
-    const child = spawnFn(command, ACP_ARGS);
+    const child = spawnFn(launcher.command, launcher.args);
     let buffer = '';
     let settled = false;
 
@@ -37,6 +75,8 @@ function query(command: string, spawnFn: Spawn, timeoutMs: number): Promise<Usag
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      // Closing stdin lets kiro-cli (and, through wsl.exe, the Linux side) exit by itself.
+      child.stdin?.end();
       child.kill();
       action();
     };
@@ -89,7 +129,13 @@ function query(command: string, spawnFn: Spawn, timeoutMs: number): Promise<Usag
       ),
     );
     child.on('exit', (code) =>
-      finish(() => reject(new KiroError('error', `kiro-cli exited early (code ${code})`))),
+      finish(() =>
+        reject(
+          launcher.viaWsl
+            ? new KiroError('missing', `kiro-cli did not start in WSL (wsl.exe exit code ${code})`)
+            : new KiroError('error', `kiro-cli exited early (code ${code})`),
+        ),
+      ),
     );
 
     send(1, 'initialize', { protocolVersion: 1, clientCapabilities: {} });
@@ -104,20 +150,28 @@ function fail(reason: unknown): KiroError {
   return new KiroError(LOGIN_HINT.test(text) ? 'login' : 'error', text);
 }
 
-export async function fetchUsage(
-  kiroPath = '',
-  spawnFn: Spawn = (command, args) => spawn(command, args, { stdio: ['pipe', 'pipe', 'ignore'] }),
-  timeoutMs = 30_000,
-): Promise<Usage> {
-  let lastError: KiroError = new KiroError('missing', 'kiro-cli not found');
-  for (const command of candidates(kiroPath)) {
+export const NOT_FOUND =
+  'kiro-cli not found. Install it, or set its path (and the WSL distro on Windows) in the plugin settings.';
+
+export async function fetchUsage(options: Options = {}): Promise<Usage> {
+  const platform = options.platform ?? process.platform;
+  const spawnFn: Spawn =
+    options.spawn ??
+    ((command, args) =>
+      spawn(command, args, { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }));
+
+  let lastError: KiroError | undefined;
+  for (const launcher of launchers({ ...options, platform })) {
     try {
-      return await query(command, spawnFn, timeoutMs);
+      return await query(launcher, spawnFn, options.timeoutMs ?? 30_000);
     } catch (error) {
-      if (!(error instanceof KiroError)) throw error;
-      if (error.kind !== 'missing') throw error;
+      if (!(error instanceof KiroError) || error.kind !== 'missing') throw error;
       lastError = error;
     }
   }
-  throw lastError;
+  const where = platform === 'win32' ? 'on Windows or in WSL' : 'on this machine';
+  throw new KiroError(
+    'missing',
+    `${NOT_FOUND}\nLooked ${where}. Last error: ${lastError?.message}`,
+  );
 }
