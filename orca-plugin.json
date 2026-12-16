@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "orca-kiro-usage",
   "name": "Kiro Usage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shows the share of your monthly Kiro credits already used in the status bar.",
   "engines": {
     "orca": ">=1.4.300"
@@ -21,7 +21,7 @@
       {
         "id": "usage",
         "text": "👻 …",
-        "tooltip": "Kiro credits: loading\u2026",
+        "tooltip": "Kiro credits: loading…",
         "alignment": "left",
         "command": "kiroUsage.refresh"
       }
