@@ -48,7 +48,7 @@ const number = (value: number): string =>
   value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export function statusText(usage: Usage): string {
-  return `Kiro ${usage.percent}%`;
+  return `👻 ${usage.percent}%`;
 }
 
 export function tooltip(usage: Usage): string {

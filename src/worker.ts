@@ -54,19 +54,19 @@ export default function activate(orca: OrcaWorkerApi): void {
       const detail = error instanceof Error ? error.message : String(error);
       if (kind === 'missing') {
         await update({
-          text: 'Kiro n/a',
+          text: '👻 n/a',
           tone: 'neutral',
           tooltip: detail,
         });
       } else if (kind === 'login') {
         await update({
-          text: 'Kiro login',
+          text: '👻 login',
           tone: 'warning',
           tooltip: 'Not signed in to Kiro. Run `kiro-cli login`, then click to refresh.',
         });
       } else {
         await update({
-          text: 'Kiro ?',
+          text: '👻 …',
           tone: 'warning',
           tooltip: `Could not read Kiro usage: ${detail}\nClick to retry.`,
         });

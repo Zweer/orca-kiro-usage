@@ -3,11 +3,11 @@
 Orca plugin that shows how much of your monthly [Kiro](https://kiro.dev) credits you have used,
 in Orca's status bar (left side, before the agent usage meters).
 
-- Status bar: `Kiro 45%`. It turns yellow from 75% and red from 90%.
+- Status bar: `👻 45%`. It turns yellow from 75% and red from 90%.
 - Tooltip: plan, credits used / total, and the date the cycle resets.
 - Click the item (or run **Kiro Usage: Refresh**) to refresh now.
-- States: `Kiro login` (not signed in, run `kiro-cli login`), `Kiro n/a` (kiro-cli not found),
-  `Kiro ?` (could not read usage; the tooltip says why).
+- States: `👻 login` (not signed in, run `kiro-cli login`), `👻 n/a` (kiro-cli not found),
+  `👻 …` (could not read usage; the tooltip says why).
 
 ## How it works
 

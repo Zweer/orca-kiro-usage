@@ -31,7 +31,7 @@ describe('usage', () => {
   it('formats text, tone and tooltip', () => {
     const usage = parseUsage(reply);
     if (!usage) throw new Error('expected usage');
-    expect(statusText(usage)).toBe('Kiro 45%');
+    expect(statusText(usage)).toBe('👻 45%');
     expect(tooltip(usage)).toBe(
       'Kiro KIRO POWER\nCredits: 4,470.35 / 10,000 used (45%)\nResets on 2027-01-01',
     );

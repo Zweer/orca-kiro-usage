@@ -20,8 +20,7 @@
     "statusBarItems": [
       {
         "id": "usage",
-        "text": "Kiro \u2026",
-        "icon": "gauge",
+        "text": "👻 …",
         "tooltip": "Kiro credits: loading\u2026",
         "alignment": "left",
         "command": "kiroUsage.refresh"
