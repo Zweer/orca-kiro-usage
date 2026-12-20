@@ -1,6 +1,6 @@
 {
   "manifestVersion": 2,
-  "id": "orca-kiro-usage",
+  "id": "kiro-usage",
   "name": "Kiro Usage",
   "version": "0.2.0",
   "description": "Shows the share of your monthly Kiro credits already used in the status bar.",

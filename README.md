@@ -27,6 +27,7 @@ the tooltip says so.
 
 Orca > Settings > Plugins, add this repository, and approve the access it asks for: a Node
 worker on your machine (to run `kiro-cli`) and its own settings.
+It installs as `zweer.kiro-usage`.
 
 ## Development
 
