@@ -39,7 +39,7 @@
       {
         "key": "kiroPath",
         "title": "kiro-cli command",
-        "description": "Auto (empty) finds kiro-cli on PATH or in ~/.local/bin. Set a path or command to force it; on Windows it is run in WSL when a distro is set.",
+        "description": "Auto (empty) finds kiro-cli on PATH or in ~/.local/bin; on Windows it also tries %LOCALAPPDATA%\\Kiro-Cli\\kiro-cli.exe, then WSL. Set a full path or command to use only that (no WSL fallback), or the path inside WSL when a WSL distro is set.",
         "type": "string",
         "default": "",
         "maxLength": 512,
@@ -48,7 +48,7 @@
       {
         "key": "wslDistro",
         "title": "WSL distro (Windows)",
-        "description": "Windows only. Empty tries kiro-cli on Windows, then in the default WSL distro. Set a name (e.g. Ubuntu) to always run it in that distro.",
+        "description": "Windows only. Empty tries kiro-cli on Windows (PATH, then %LOCALAPPDATA%), then the default WSL distro, unless a kiro-cli command is set. Set a name (e.g. Ubuntu) to always run it in that WSL distro.",
         "type": "string",
         "default": "",
         "maxLength": 128,

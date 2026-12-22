@@ -51,11 +51,12 @@ export function statusText(usage: Usage): string {
   return `👻 ${usage.percent}%`;
 }
 
-export function tooltip(usage: Usage): string {
+export function tooltip(usage: Usage, via?: string): string {
   const lines = [
     `Kiro ${usage.plan}`,
     `Credits: ${number(usage.used)} / ${number(usage.limit)} used (${usage.percent}%)`,
   ];
   if (usage.resetDate) lines.push(`Resets on ${usage.resetDate}`);
+  if (via) lines.push(`via ${via}`);
   return lines.join('\n');
 }
