@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Zweer/orca-kiro-usage/compare/orca-kiro-usage-v0.2.2...orca-kiro-usage-v0.3.0) (2026-12-22)
+
+
+### Features
+
+* store a Kiro API key for kiro-cli ([#8](https://github.com/Zweer/orca-kiro-usage/issues/8)) ([b733334](https://github.com/Zweer/orca-kiro-usage/commit/b733334b915d6ed7605a25957ba0a721c22b5400))
+
 ## [0.2.2](https://github.com/Zweer/orca-kiro-usage/compare/orca-kiro-usage-v0.2.1...orca-kiro-usage-v0.2.2) (2026-12-22)
 
 

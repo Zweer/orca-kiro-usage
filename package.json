@@ -1,6 +1,6 @@
 {
   "name": "orca-kiro-usage",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Orca plugin that shows your monthly Kiro credit usage in the status bar",
   "keywords": [
     "orca",
