@@ -15,6 +15,10 @@
       {
         "id": "kiroUsage.refresh",
         "title": "Kiro Usage: Refresh"
+      },
+      {
+        "id": "kiroUsage.setApiKey",
+        "title": "Kiro Usage: Set API key"
       }
     ],
     "statusBarItems": [
@@ -54,11 +58,23 @@
         "maxLength": 128,
         "placeholder": "Ubuntu"
       }
+    ],
+    "panels": [
+      {
+        "id": "api-key",
+        "title": "Kiro API key",
+        "icon": "zap",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
     ]
   },
   "capabilities": [
     {
       "kind": "settings:own"
+    },
+    {
+      "kind": "secrets:own"
     }
   ]
 }

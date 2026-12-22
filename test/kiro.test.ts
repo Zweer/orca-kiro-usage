@@ -5,7 +5,17 @@ import { PassThrough } from 'node:stream';
 
 import { describe, expect, it } from 'vitest';
 
-import { cleanPath, clip, fetchUsage, KiroError, LOGIN_HINT, type Spawn } from '../src/kiro.ts';
+import {
+  cleanPath,
+  clip,
+  envWithApiKey,
+  fetchUsage,
+  KiroError,
+  LOGIN_HINT,
+  REDACTED,
+  redact,
+  type Spawn,
+} from '../src/kiro.ts';
 
 const usageResult = {
   success: true,
@@ -387,5 +397,147 @@ describe('LOGIN_HINT', () => {
     'failed to open C:\\Users\\x\\.kiro\\logs',
   ])('does not match %j', (text) => {
     expect(LOGIN_HINT.test(text)).toBe(false);
+  });
+});
+
+const KEY = 'ksk_secret_0123456789';
+
+/** Records the env each spawn received, then answers like fakeAcp. */
+function recordEnv(inner: Spawn, envs: (NodeJS.ProcessEnv | undefined)[]): Spawn {
+  return (command, args, env) => {
+    envs.push(env);
+    return inner(command, args, env);
+  };
+}
+
+/** A kiro-cli that prints `text` on stderr and exits, like a failed login. */
+function failing(text: string): Spawn {
+  return () => {
+    const child = new EventEmitter() as ChildProcess;
+    child.stderr = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stdin = new PassThrough();
+    child.kill = () => true;
+    setImmediate(() => {
+      (child.stderr as PassThrough).write(text);
+      child.emit('exit', 1);
+    });
+    return child;
+  };
+}
+
+describe('saved API key', () => {
+  it('spawns with the base env plus the key', async () => {
+    const envs: (NodeJS.ProcessEnv | undefined)[] = [];
+    await fetchUsage({
+      platform: 'linux',
+      kiroPath: 'kiro',
+      apiKey: KEY,
+      env: { PATH: '/bin' },
+      spawn: recordEnv(fakeAcp({ result: usageResult }), envs),
+    });
+    expect(envs).toHaveLength(1);
+    expect(envs[0]).toMatchObject({ PATH: '/bin', KIRO_API_KEY: KEY });
+  });
+
+  it('leaves the environment alone without a key', async () => {
+    const envs: (NodeJS.ProcessEnv | undefined)[] = [];
+    await fetchUsage({
+      platform: 'linux',
+      kiroPath: 'kiro',
+      spawn: recordEnv(fakeAcp({ result: usageResult }), envs),
+    });
+    expect(envs).toEqual([undefined]);
+  });
+
+  it('treats a blank key as no key', async () => {
+    const envs: (NodeJS.ProcessEnv | undefined)[] = [];
+    await fetchUsage({
+      platform: 'linux',
+      kiroPath: 'kiro',
+      apiKey: '   ',
+      spawn: recordEnv(fakeAcp({ result: usageResult }), envs),
+    });
+    expect(envs).toEqual([undefined]);
+  });
+
+  it('passes the key to the WSL launcher through the env, not the command line', async () => {
+    const envs: (NodeJS.ProcessEnv | undefined)[] = [];
+    const calls: string[][] = [];
+    await fetchUsage({
+      platform: 'win32',
+      wslDistro: 'Ubuntu',
+      apiKey: KEY,
+      env: {},
+      spawn: recordEnv(fakeAcp({ result: usageResult }, '\n', calls), envs),
+    });
+    expect(calls[0][0]).toBe('wsl.exe');
+    expect(calls[0].join(' ')).not.toContain(KEY);
+    expect(envs[0]?.KIRO_API_KEY).toBe(KEY);
+    expect(envs[0]?.WSLENV).toBe('KIRO_API_KEY/u');
+  });
+
+  it('redacts the key from kiro-cli stderr in errors', async () => {
+    const error = await fetchUsage({
+      platform: 'linux',
+      kiroPath: 'kiro',
+      apiKey: KEY,
+      spawn: failing(`Authentication required. Bad key ${KEY} (KIRO_API_KEY=${KEY})`),
+    }).catch((e) => e);
+    expect(error.kind).toBe('login');
+    expect(error.message).not.toContain(KEY);
+    expect(error.message).toContain(REDACTED);
+  });
+
+  it('redacts the key from an ACP error reply', async () => {
+    const error = await fetchUsage({
+      platform: 'linux',
+      kiroPath: 'kiro',
+      apiKey: KEY,
+      spawn: fakeAcp({ error: { message: `rejected ${KEY}` } }),
+    }).catch((e) => e);
+    expect(error.message).not.toContain(KEY);
+  });
+
+  it('redacts a key that only came from the worker environment', async () => {
+    const error = await fetchUsage({
+      platform: 'linux',
+      kiroPath: 'kiro',
+      env: { KIRO_API_KEY: 'env_key_value_1' },
+      spawn: fakeAcp({ error: { message: 'bad env_key_value_1' } }),
+    }).catch((e) => e);
+    expect(error.message).not.toContain('env_key_value_1');
+  });
+});
+
+describe('envWithApiKey', () => {
+  it('does not change the base env', () => {
+    const base = { PATH: '/bin' };
+    envWithApiKey(base, KEY);
+    expect(base).toEqual({ PATH: '/bin' });
+  });
+
+  it('appends to an existing WSLENV', () => {
+    expect(envWithApiKey({ WSLENV: 'PATH/l:FOO' }, KEY).WSLENV).toBe('PATH/l:FOO:KIRO_API_KEY/u');
+  });
+
+  it('does not list the key twice, whatever the case or flags', () => {
+    const env = envWithApiKey({ wslenv: 'kiro_api_key/p:FOO', Kiro_Api_Key: 'old' }, KEY);
+    expect(env.WSLENV).toBe('FOO:KIRO_API_KEY/u');
+    expect(Object.keys(env).filter((name) => /^wslenv$/i.test(name))).toEqual(['WSLENV']);
+    expect(Object.keys(env).filter((name) => /^kiro_api_key$/i.test(name))).toEqual([
+      'KIRO_API_KEY',
+    ]);
+    expect(env.KIRO_API_KEY).toBe(KEY);
+  });
+
+  it('ignores an empty WSLENV', () => {
+    expect(envWithApiKey({ WSLENV: '' }, KEY).WSLENV).toBe('KIRO_API_KEY/u');
+  });
+});
+
+describe('redact', () => {
+  it('replaces every occurrence and skips empty secrets', () => {
+    expect(redact(`a ${KEY} b ${KEY}`, [KEY, undefined, ''])).toBe(`a ${REDACTED} b ${REDACTED}`);
   });
 });

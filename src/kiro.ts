@@ -25,7 +25,8 @@ export interface UsageResult {
   via: string;
 }
 
-export type Spawn = (command: string, args: string[]) => ChildProcess;
+/** `env` is only set when a saved API key must reach the process; otherwise spawn inherits. */
+export type Spawn = (command: string, args: string[], env?: NodeJS.ProcessEnv) => ChildProcess;
 
 export interface Options {
   /** Kiro CLI command or path; empty means auto-detect. */
@@ -35,8 +36,10 @@ export interface Options {
   platform?: NodeJS.Platform;
   spawn?: Spawn;
   timeoutMs?: number;
-  /** Environment used to find `%LOCALAPPDATA%`; defaults to `process.env`. */
+  /** Environment used to find `%LOCALAPPDATA%` and as the base for kiro-cli's own; defaults to `process.env`. */
   env?: NodeJS.ProcessEnv;
+  /** Kiro API key saved in the plugin: handed to kiro-cli through its environment only. */
+  apiKey?: string;
   /** File existence check, injectable for tests. */
   exists?: (path: string) => boolean;
 }
@@ -83,6 +86,40 @@ export function cleanPath(value: string | undefined): string {
     .trim()
     .replace(/^["']+|["']+$/g, '')
     .trim();
+}
+
+export const API_KEY_VAR = 'KIRO_API_KEY';
+export const REDACTED = '[redacted]';
+
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Environment for one kiro-cli process: `base` plus the saved key. `WSLENV` lists it with the
+ * `/u` flag, so wsl.exe hands it to the Linux side without it ever appearing on a command line.
+ */
+export function envWithApiKey(base: NodeJS.ProcessEnv, apiKey: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  let wslenv = '';
+  for (const [name, value] of Object.entries(base)) {
+    if (sameName(name, API_KEY_VAR)) continue;
+    if (sameName(name, 'WSLENV')) wslenv = value ?? '';
+    else env[name] = value;
+  }
+  const entries = wslenv
+    .split(':')
+    .filter((entry) => entry && !sameName(entry.split('/')[0], API_KEY_VAR));
+  env[API_KEY_VAR] = apiKey;
+  env.WSLENV = [...entries, `${API_KEY_VAR}/u`].join(':');
+  return env;
+}
+
+/** Replaces every occurrence of a secret in `text`. */
+export function redact(text: string, secrets: readonly (string | undefined)[]): string {
+  let out = text;
+  for (const secret of secrets) {
+    if (secret) out = out.replaceAll(secret, REDACTED);
+  }
+  return out;
 }
 
 const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)}'`;
@@ -142,9 +179,14 @@ export function launchers(options: Options = {}): Launcher[] {
 }
 
 /** Runs one ACP exchange with `command`: initialize, getUsage, then the process is closed. */
-function query(launcher: Launcher, spawnFn: Spawn, timeoutMs: number): Promise<UsageResult> {
+function query(
+  launcher: Launcher,
+  spawnFn: Spawn,
+  timeoutMs: number,
+  env?: NodeJS.ProcessEnv,
+): Promise<UsageResult> {
   return new Promise<UsageResult>((resolve, reject) => {
-    const child = spawnFn(launcher.command, launcher.args);
+    const child = spawnFn(launcher.command, launcher.args, env);
     const via = launcher.label;
     let buffer = '';
     let stderr = '';
@@ -255,9 +297,29 @@ export async function fetchUsage(options: Options = {}): Promise<UsageResult> {
   const exists = options.exists ?? existsSync;
   const spawnFn: Spawn =
     options.spawn ??
-    ((command, args) =>
-      spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }));
+    ((command, args, env) =>
+      spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env }));
+  const apiKey = options.apiKey?.trim() || undefined;
+  const env = apiKey ? envWithApiKey(options.env ?? process.env, apiKey) : undefined;
+  // Also hide a key that came from the worker's own environment, in case kiro-cli echoes it.
+  const secrets = [apiKey, (options.env ?? process.env)[API_KEY_VAR]];
 
+  try {
+    return await search(options, platform, exists, spawnFn, env);
+  } catch (error) {
+    if (!(error instanceof KiroError)) throw error;
+    // Errors carry kiro-cli's own words (stderr, replies): keep the key out of them.
+    throw new KiroError(error.kind, redact(error.message, secrets), redact(error.via, secrets));
+  }
+}
+
+async function search(
+  options: Options,
+  platform: NodeJS.Platform,
+  exists: (path: string) => boolean,
+  spawnFn: Spawn,
+  env: NodeJS.ProcessEnv | undefined,
+): Promise<UsageResult> {
   const tried: string[] = [];
   let lastError: KiroError | undefined;
   for (const launcher of launchers({ ...options, platform })) {
@@ -266,7 +328,7 @@ export async function fetchUsage(options: Options = {}): Promise<UsageResult> {
       continue;
     }
     try {
-      return await query(launcher, spawnFn, options.timeoutMs ?? 30_000);
+      return await query(launcher, spawnFn, options.timeoutMs ?? 30_000, env);
     } catch (error) {
       if (!(error instanceof KiroError) || error.kind !== 'missing') throw error;
       tried.push(launcher.label);
