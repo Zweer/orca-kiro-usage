@@ -35,6 +35,7 @@ describe('usage', () => {
     expect(tooltip(usage)).toBe(
       'Kiro KIRO POWER\nCredits: 4,470.35 / 10,000 used (45%)\nResets on 2027-01-01',
     );
+    expect(tooltip(usage, 'WSL (default distro)')).toContain('\nvia WSL (default distro)');
     expect(toneFor(10)).toBe('neutral');
     expect(toneFor(75)).toBe('warning');
     expect(toneFor(95)).toBe('danger');

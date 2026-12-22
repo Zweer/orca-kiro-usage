@@ -1,6 +1,6 @@
 import type { OrcaWorkerApi } from 'orca/worker';
 
-import { fetchUsage, KiroError } from './kiro.ts';
+import { clip, fetchUsage, KiroError } from './kiro.ts';
 import { statusText, toneFor, tooltip } from './usage.ts';
 
 const ITEM = 'usage';
@@ -43,32 +43,41 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       const config = await settings();
       minutes = config.minutes;
-      const usage = await fetchUsage({ kiroPath: config.kiroPath, wslDistro: config.wslDistro });
+      const { usage, via } = await fetchUsage({
+        kiroPath: config.kiroPath,
+        wslDistro: config.wslDistro,
+      });
+      orca.log(`refresh via ${via}: ${usage.percent}% used`);
       await update({
         text: statusText(usage),
         tone: toneFor(usage.percent),
-        tooltip: tooltip(usage),
+        tooltip: tooltip(usage, via),
       });
     } catch (error) {
       const kind = error instanceof KiroError ? error.kind : 'error';
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = clip(error instanceof Error ? error.message : String(error));
+      const launcher = error instanceof KiroError ? error.via : '';
+      const via = launcher ? `\nvia ${launcher}` : '';
+      orca.log(
+        `refresh via ${launcher || 'unknown'} failed (${kind}): ${detail.replaceAll('\n', ' | ')}`,
+      );
       if (kind === 'missing') {
         await update({
           text: '👻 n/a',
           tone: 'neutral',
-          tooltip: detail,
+          tooltip: `${detail}${via}`,
         });
       } else if (kind === 'login') {
         await update({
           text: '👻 login',
           tone: 'warning',
-          tooltip: 'Not signed in to Kiro. Run `kiro-cli login`, then click to refresh.',
+          tooltip: `Not signed in to Kiro. Run \`kiro-cli login\`, then click to refresh.\n${detail}${via}`,
         });
       } else {
         await update({
           text: '👻 …',
           tone: 'warning',
-          tooltip: `Could not read Kiro usage: ${detail}\nClick to retry.`,
+          tooltip: `Could not read Kiro usage: ${detail}${via}\nClick to retry.`,
         });
       }
     } finally {

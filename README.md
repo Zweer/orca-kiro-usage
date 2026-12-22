@@ -17,11 +17,30 @@ Every 15 minutes (setting, 5-120) the worker starts `kiro-cli acp --agent-engine
 
 ## Windows and WSL
 
-Plugin workers run on the desktop machine. On Windows the plugin first tries `kiro-cli` on the
-Windows PATH, then falls back to WSL: `wsl.exe -e bash -lc 'exec kiro-cli acp --agent-engine v3'`
-(a login shell, so WSL's PATH applies). Settings: **kiro-cli command** (default auto) and
-**WSL distro** (set it to always use that distro, e.g. `Ubuntu`). If kiro-cli is in neither place,
-the tooltip says so.
+Plugin workers run on the desktop machine, and their PATH can differ from your shell's. On Windows,
+with the settings empty, the plugin tries in order:
+
+1. `kiro-cli` on the worker's PATH;
+2. `%LOCALAPPDATA%\Kiro-Cli\kiro-cli.exe` (the default install location), if the file exists;
+3. WSL: `wsl.exe -e bash -lc 'exec kiro-cli acp --agent-engine v3'` (a login shell, so WSL's PATH
+   applies).
+
+Settings:
+
+- **kiro-cli command**: a full path or command. On Windows it runs only that command, with no WSL
+  fallback. Surrounding quotes are ignored, so pasting `"C:\...\kiro-cli.exe"` works.
+- **WSL distro**: always use WSL and that distro (e.g. `Ubuntu`). The kiro-cli command, if set, is
+  then a path inside WSL.
+
+The tooltip ends with a `via ...` line saying which launcher answered (for example
+`via Windows: C:\Users\you\AppData\Local\Kiro-Cli\kiro-cli.exe` or `via WSL (default distro)`).
+Errors show the real error text, including the last lines of kiro-cli's stderr, and each refresh
+writes one line to the plugin log.
+
+### Troubleshooting
+
+`👻 login` with `via WSL ...` means kiro-cli in WSL is not signed in, usually because the Windows
+install was not found. Set **kiro-cli command** to the full path of `kiro-cli.exe`.
 
 ## Install
 
