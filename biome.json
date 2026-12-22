@@ -31,6 +31,7 @@
       "!**/node_modules/",
       "!**/*.md",
       "!**/*.yml",
+      "!.release-please-manifest.json",
       "!.worktrees"
     ]
   }
