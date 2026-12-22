@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/Zweer/orca-kiro-usage/compare/orca-kiro-usage-v0.2.1...orca-kiro-usage-v0.2.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* find kiro-cli on Windows and show why usage fails ([#6](https://github.com/Zweer/orca-kiro-usage/issues/6)) ([06f7579](https://github.com/Zweer/orca-kiro-usage/commit/06f757925f2d85740a422ec9f2ca8224b457d10b))
+
 ## [0.2.1](https://github.com/Zweer/orca-kiro-usage/compare/orca-kiro-usage-v0.2.0...orca-kiro-usage-v0.2.1) (2026-12-20)
 
 
