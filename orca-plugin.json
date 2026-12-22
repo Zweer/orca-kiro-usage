@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "kiro-usage",
   "name": "Kiro Usage",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Shows the share of your monthly Kiro credits already used in the status bar.",
   "engines": {
     "orca": ">=1.4.300"
