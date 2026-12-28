@@ -42,7 +42,7 @@
     "validate": "orca plugin validate ."
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@tsconfig/node22": "^22.0.8",
@@ -54,8 +54,8 @@
     "lockfile-lint": "^5.1.1",
     "npm-package-json-lint": "^11.6.0",
     "npm-package-json-lint-config-default": "^10.0.0",
-    "sort-package-json": "^4.1.0",
-    "typescript": "^7.0.2",
+    "sort-package-json": "^4.2.1",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "engines": {
